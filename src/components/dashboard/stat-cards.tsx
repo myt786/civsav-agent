@@ -37,6 +37,9 @@ export interface Stat {
   changeTone?: "up-is-good" | "neutral";
   // One quiet line of context under the number.
   hint?: string;
+  // Colour the number itself by sign (green up, red down) — for stats
+  // that are a change, like the /seo portfolio MoM.
+  signColor?: boolean;
   // Daily values behind the card, drawn as a soft trend line along the
   // bottom edge.
   trend?: (number | null)[];
@@ -123,7 +126,15 @@ function StatCard({ stat }: { stat: Stat }) {
           </span>
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="font-mono text-2xl tabular-nums text-foreground">{display}</span>
+          <span
+            className={cn(
+              "font-mono text-2xl tabular-nums text-foreground",
+              stat.signColor && stat.value !== null && stat.value > 0 && "text-success",
+              stat.signColor && stat.value !== null && stat.value < 0 && "text-destructive",
+            )}
+          >
+            {display}
+          </span>
           {stat.changePct !== undefined && stat.changePct !== null && (
             <ChangePill pct={stat.changePct} tone={stat.changeTone ?? "up-is-good"} />
           )}
@@ -158,9 +169,11 @@ function StatCard({ stat }: { stat: Stat }) {
 // doing" glance before scanning individual rows. Derived from the exact
 // same cells the table renders (see sumOkOrUnverified), never a separate
 // fetch, so it can't disagree with what's below it.
-export function StatCards({ stats }: { stats: Stat[] }) {
+// columns=6 is for pages with two full rows of smaller numbers (the /seo
+// KPI strip, which mirrors the team's Google Sheet).
+export function StatCards({ stats, columns = 4 }: { stats: Stat[]; columns?: 4 | 6 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className={cn("grid grid-cols-2 gap-3", columns === 6 ? "sm:grid-cols-3 xl:grid-cols-6" : "sm:grid-cols-4")}>
       {stats.map((stat) => (
         <StatCard key={stat.label} stat={stat} />
       ))}

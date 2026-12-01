@@ -1,13 +1,14 @@
-import { KeyRoundIcon, LayersIcon, LinkIcon, MousePointerClickIcon, TrendingUpIcon } from "lucide-react";
+import { KeyRoundIcon, LinkIcon, MousePointerClickIcon, TrendingDownIcon, TrendingUpIcon, UsersIcon } from "lucide-react";
 import { formatInteger } from "@/lib/dashboard/format";
 import { getSeoDashboardData, getSeoRecommendations, nowForNewestMonth, trailingCompleteMonths } from "@/lib/seo/queries";
+import { TIER_THRESHOLDS } from "@/lib/seo/constants";
 import { REC_PRIORITIES } from "@/lib/seo/recommendation-items";
 import { SeoMonthPicker } from "@/components/seo/seo-month-picker";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { SeoPortfolioTable } from "@/components/seo/seo-portfolio-table";
 import { SeoRecommendationsTab } from "@/components/seo/seo-recommendations-tab";
 import { UnsyncedNotice } from "@/components/seo/unsynced-notice";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Same reasoning as the main dashboard page: this reads Drizzle directly,
@@ -17,6 +18,15 @@ export const dynamic = "force-dynamic";
 
 // How far back the month picker goes — a year of monthly "tabs".
 const MONTHS_PICKABLE = 12;
+
+// Tier colour on the tier-count cards, same hues as TierBadge.
+function TierDot({ className }: { className: string }) {
+  return <span className={cn("size-2.5 rounded-full", className)} aria-hidden />;
+}
+
+function ChangeIcon({ pct }: { pct: number | null }) {
+  return pct !== null && pct < 0 ? <TrendingDownIcon className="size-3.5" aria-hidden /> : <TrendingUpIcon className="size-3.5" aria-hidden />;
+}
 
 export default async function SeoDashboardPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month: monthParam } = await searchParams;
@@ -56,6 +66,11 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
   const prevMonthLabel = new Date(`${data.months[data.months.length - 2]}-01T00:00:00`).toLocaleString("en-US", {
     month: "long",
   });
+  const oldestTotal = monthTotals[0];
+  const oldestMonthLabel = new Date(`${data.months[0]}-01T00:00:00`).toLocaleString("en-US", { month: "long" });
+  const gscCount = data.rows.filter((r) => r.source === "gsc").length;
+  const ahrefsCount = data.rows.filter((r) => r.source === "ahrefs").length;
+  const noneCount = data.rows.length - gscCount - ahrefsCount;
   const newestMonthLabel = new Date(`${data.months[data.months.length - 1]}-01T00:00:00`).toLocaleString("en-US", {
     month: "long",
   });
@@ -86,11 +101,6 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             <SeoMonthPicker value={selectedMonth} options={monthOptions} />
           </div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">SEO portfolio</h1>
-          {aggregates.newReferringDomainsSum > 0 && (
-            <Badge variant="outline" className="gap-1 border-success/30 text-success">
-              <LinkIcon className="size-3" aria-hidden />+{aggregates.newReferringDomainsSum} new referring domains
-            </Badge>
-          )}
         </div>
         <p className="text-sm text-muted-foreground">
           Each client&apos;s Google search performance (from Search Console and Ahrefs), {data.months[0]} to {data.months[data.months.length - 1]}.
@@ -99,25 +109,52 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
 
       <UnsyncedNotice count={neverSyncedCount} />
 
+      {/* The Sheet's KPI strip, in the Sheet's order: totals and portfolio
+          change on the first row, the tier counts and new referring
+          domains on the second. */}
       <StatCards
+        columns={6}
         stats={[
           {
-            label: `Google clicks · ${newestMonthLabel}`,
+            label: "Total clients",
+            value: data.rows.length,
+            formatKind: "integer",
+            icon: <UsersIcon className="size-3.5" aria-hidden />,
+            hint: `${gscCount} Search Console · ${ahrefsCount} Ahrefs estimate${noneCount > 0 ? ` · ${noneCount} no data` : ""}`,
+          },
+          {
+            label: `${newestMonthLabel} clicks`,
             value: newestTotal,
             formatKind: "integer",
             icon: <MousePointerClickIcon className="size-3.5" aria-hidden />,
-            changePct: aggregates.portfolioMomPct === null ? null : aggregates.portfolioMomPct * 100,
-            changeLabel: "vs the month before",
-            hint: [
-              prevTotal !== null ? `${prevMonthLabel}: ${formatInteger(prevTotal)}` : null,
-              aggregates.portfolio3moPct === null
-                ? "all clients combined"
-                : `${aggregates.portfolio3moPct >= 0 ? "+" : ""}${Math.round(aggregates.portfolio3moPct * 100)}% over 3 months`,
-            ]
-              .filter(Boolean)
-              .join(" · "),
+            hint: "All clients, Search Console",
             trend: monthTotals,
             trendColor: "var(--chart-1)",
+          },
+          {
+            label: `${prevMonthLabel} clicks`,
+            value: prevTotal,
+            formatKind: "integer",
+            icon: <MousePointerClickIcon className="size-3.5" aria-hidden />,
+            hint: oldestTotal !== null ? `${oldestMonthLabel}: ${formatInteger(oldestTotal)}` : "All clients, Search Console",
+          },
+          {
+            label: "Portfolio MoM",
+            value: aggregates.portfolioMomPct === null ? null : aggregates.portfolioMomPct * 100,
+            formatKind: "percent",
+            icon: <ChangeIcon pct={aggregates.portfolioMomPct} />,
+            hint: `${newestMonthLabel} vs ${prevMonthLabel}`,
+            tone: aggregates.portfolioMomPct !== null && aggregates.portfolioMomPct < 0 ? "warning" : "default",
+            signColor: true,
+          },
+          {
+            label: "Portfolio 3-mo trend",
+            value: aggregates.portfolio3moPct === null ? null : aggregates.portfolio3moPct * 100,
+            formatKind: "percent",
+            icon: <ChangeIcon pct={aggregates.portfolio3moPct} />,
+            hint: `${newestMonthLabel} vs ${oldestMonthLabel}`,
+            tone: aggregates.portfolio3moPct !== null && aggregates.portfolio3moPct < 0 ? "warning" : "default",
+            signColor: true,
           },
           {
             label: "Clients growing",
@@ -128,23 +165,51 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             tone: falling > growing ? "warning" : "default",
           },
           {
+            label: "Strong",
+            value: tc.strong,
+            formatKind: "integer",
+            icon: <TierDot className="bg-success" />,
+            hint: `${formatInteger(TIER_THRESHOLDS.strong)}+ clicks a month`,
+          },
+          {
+            label: "Moderate",
+            value: tc.moderate,
+            formatKind: "integer",
+            icon: <TierDot className="bg-primary" />,
+            hint: `${TIER_THRESHOLDS.moderate}–${formatInteger(TIER_THRESHOLDS.strong - 1)} clicks a month`,
+          },
+          {
+            label: "Small",
+            value: tc.small,
+            formatKind: "integer",
+            icon: <TierDot className="bg-warning" />,
+            hint: `${TIER_THRESHOLDS.small}–${TIER_THRESHOLDS.moderate - 1} clicks a month`,
+          },
+          {
+            label: "Minimal or none",
+            value: minZero,
+            formatKind: "integer",
+            icon: <TierDot className="bg-destructive" />,
+            hint: `${tc.minimal} under ${TIER_THRESHOLDS.small} clicks · ${tc.no_data} no data`,
+            tone: minZero > data.rows.length / 2 ? "warning" : "default",
+          },
+          {
+            label: "New ref. domains",
+            value: aggregates.newReferringDomainsSum,
+            formatKind: "integer",
+            icon: <LinkIcon className="size-3.5" aria-hidden />,
+            hint: "Gained this month, all clients (Ahrefs)",
+          },
+          {
             label: "Ranking keywords",
             value: hasKeywords ? keywordTotal : null,
             formatKind: "integer",
             icon: <KeyRoundIcon className="size-3.5" aria-hidden />,
             hint: hasKeywords
               ? `+${formatInteger(gained)} gained · −${formatInteger(lost)} lost${
-                  page2Rows.length > 0 ? ` · ${formatInteger(page2Total)} on page two (11–20)` : ""
-                } (Ahrefs)`
+                  page2Rows.length > 0 ? ` · ${formatInteger(page2Total)} on page two` : ""
+                }`
               : "No Ahrefs data yet",
-          },
-          {
-            label: "Strong or moderate",
-            value: tc.strong + tc.moderate,
-            formatKind: "integer",
-            icon: <LayersIcon className="size-3.5" aria-hidden />,
-            hint: `${tc.strong} strong · ${tc.moderate} moderate · ${tc.small} small · ${minZero} minimal or no data · ${data.rows.length} clients`,
-            tone: minZero > data.rows.length / 2 ? "warning" : "default",
           },
         ]}
       />
