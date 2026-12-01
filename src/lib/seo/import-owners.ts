@@ -4,10 +4,9 @@ import { clientPlatformAccounts, clientSeoMonthly, clients, configChanges } from
 
 // One-time import of SEO Owners from the team's Google Sheet ("Dashboard"
 // tab, SEO Owner column, as of the 5th November 2026 run — data month
-// October 2026) into client_seo_monthly. Shared by the CLI script
-// (scripts/import-seo-owners.ts) and the temporary admin route
-// (/api/admin/import-seo-owners), which runs it inside the deployment where
-// the production DATABASE_URL lives.
+// October 2026) into client_seo_monthly. Used by the CLI script
+// (scripts/import-seo-owners.ts). Already applied to production on
+// 2026-12-01 (43 owners) via a temporary in-deployment route, since removed.
 //
 // Matching is by DOMAIN via each client's ahrefs/search_console mapping,
 // same as import-seo-clients.ts — never by name.
