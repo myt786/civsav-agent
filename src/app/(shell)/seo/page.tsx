@@ -63,17 +63,12 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
   });
   const newestTotal = monthTotals[monthTotals.length - 1];
   const prevTotal = monthTotals[monthTotals.length - 2];
-  const prevMonthLabel = new Date(`${data.months[data.months.length - 2]}-01T00:00:00`).toLocaleString("en-US", {
-    month: "long",
-  });
   const oldestTotal = monthTotals[0];
-  const oldestMonthLabel = new Date(`${data.months[0]}-01T00:00:00`).toLocaleString("en-US", { month: "long" });
+  const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleString("en-US", { month: "short" });
+  const [oldestShort, prevShort, newestShort] = [0, data.months.length - 2, data.months.length - 1].map((i) => shortMonth(data.months[i]));
   const gscCount = data.rows.filter((r) => r.source === "gsc").length;
   const ahrefsCount = data.rows.filter((r) => r.source === "ahrefs").length;
   const noneCount = data.rows.length - gscCount - ahrefsCount;
-  const newestMonthLabel = new Date(`${data.months[data.months.length - 1]}-01T00:00:00`).toLocaleString("en-US", {
-    month: "long",
-  });
 
   const growing = data.rows.filter((r) => r.trend === "growing" || r.trend === "growing_fast").length;
   const falling = data.rows.filter((r) => r.trend === "declining" || r.trend === "falling_fast").length;
@@ -120,39 +115,39 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             value: data.rows.length,
             formatKind: "integer",
             icon: <UsersIcon className="size-3.5" aria-hidden />,
-            hint: `${gscCount} Search Console · ${ahrefsCount} Ahrefs estimate${noneCount > 0 ? ` · ${noneCount} no data` : ""}`,
+            hint: `${gscCount} GSC · ${ahrefsCount} Ahrefs${noneCount > 0 ? ` · ${noneCount} none` : ""}`,
           },
           {
-            label: `${newestMonthLabel} clicks`,
+            label: `${newestShort} clicks`,
             value: newestTotal,
             formatKind: "integer",
             icon: <MousePointerClickIcon className="size-3.5" aria-hidden />,
-            hint: "All clients, Search Console",
+            hint: "Search Console, all clients",
             trend: monthTotals,
             trendColor: "var(--chart-1)",
           },
           {
-            label: `${prevMonthLabel} clicks`,
+            label: `${prevShort} clicks`,
             value: prevTotal,
             formatKind: "integer",
             icon: <MousePointerClickIcon className="size-3.5" aria-hidden />,
-            hint: oldestTotal !== null ? `${oldestMonthLabel}: ${formatInteger(oldestTotal)}` : "All clients, Search Console",
+            hint: oldestTotal !== null ? `${oldestShort}: ${formatInteger(oldestTotal)}` : "Search Console, all clients",
           },
           {
             label: "Portfolio MoM",
             value: aggregates.portfolioMomPct === null ? null : aggregates.portfolioMomPct * 100,
             formatKind: "percent",
             icon: <ChangeIcon pct={aggregates.portfolioMomPct} />,
-            hint: `${newestMonthLabel} vs ${prevMonthLabel}`,
+            hint: `${newestShort} vs ${prevShort}`,
             tone: aggregates.portfolioMomPct !== null && aggregates.portfolioMomPct < 0 ? "warning" : "default",
             signColor: true,
           },
           {
-            label: "Portfolio 3-mo trend",
+            label: "3-month trend",
             value: aggregates.portfolio3moPct === null ? null : aggregates.portfolio3moPct * 100,
             formatKind: "percent",
             icon: <ChangeIcon pct={aggregates.portfolio3moPct} />,
-            hint: `${newestMonthLabel} vs ${oldestMonthLabel}`,
+            hint: `${newestShort} vs ${oldestShort}`,
             tone: aggregates.portfolio3moPct !== null && aggregates.portfolio3moPct < 0 ? "warning" : "default",
             signColor: true,
           },
@@ -161,7 +156,7 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             value: growing,
             formatKind: "integer",
             icon: <TrendingUpIcon className="size-3.5" aria-hidden />,
-            hint: `${falling} falling · ${stable} steady (3-month trend)`,
+            hint: `${falling} falling · ${stable} steady`,
             tone: falling > growing ? "warning" : "default",
           },
           {
@@ -169,28 +164,28 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             value: tc.strong,
             formatKind: "integer",
             icon: <TierDot className="bg-success" />,
-            hint: `${formatInteger(TIER_THRESHOLDS.strong)}+ clicks a month`,
+            hint: `${formatInteger(TIER_THRESHOLDS.strong)}+ clicks`,
           },
           {
             label: "Moderate",
             value: tc.moderate,
             formatKind: "integer",
             icon: <TierDot className="bg-primary" />,
-            hint: `${TIER_THRESHOLDS.moderate}–${formatInteger(TIER_THRESHOLDS.strong - 1)} clicks a month`,
+            hint: `${TIER_THRESHOLDS.moderate}–${formatInteger(TIER_THRESHOLDS.strong - 1)} clicks`,
           },
           {
             label: "Small",
             value: tc.small,
             formatKind: "integer",
             icon: <TierDot className="bg-warning" />,
-            hint: `${TIER_THRESHOLDS.small}–${TIER_THRESHOLDS.moderate - 1} clicks a month`,
+            hint: `${TIER_THRESHOLDS.small}–${TIER_THRESHOLDS.moderate - 1} clicks`,
           },
           {
             label: "Minimal or none",
             value: minZero,
             formatKind: "integer",
             icon: <TierDot className="bg-destructive" />,
-            hint: `${tc.minimal} under ${TIER_THRESHOLDS.small} clicks · ${tc.no_data} no data`,
+            hint: `${tc.minimal} under ${TIER_THRESHOLDS.small} · ${tc.no_data} no data`,
             tone: minZero > data.rows.length / 2 ? "warning" : "default",
           },
           {
@@ -198,7 +193,7 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             value: aggregates.newReferringDomainsSum,
             formatKind: "integer",
             icon: <LinkIcon className="size-3.5" aria-hidden />,
-            hint: "Gained this month, all clients (Ahrefs)",
+            hint: "This month, all clients",
           },
           {
             label: "Ranking keywords",
@@ -206,8 +201,8 @@ export default async function SeoDashboardPage({ searchParams }: { searchParams:
             formatKind: "integer",
             icon: <KeyRoundIcon className="size-3.5" aria-hidden />,
             hint: hasKeywords
-              ? `+${formatInteger(gained)} gained · −${formatInteger(lost)} lost${
-                  page2Rows.length > 0 ? ` · ${formatInteger(page2Total)} on page two` : ""
+              ? `+${formatInteger(gained)} · −${formatInteger(lost)}${
+                  page2Rows.length > 0 ? ` · ${formatInteger(page2Total)} on page 2` : ""
                 }`
               : "No Ahrefs data yet",
           },
