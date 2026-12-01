@@ -23,5 +23,16 @@
       { "date": "2026-07-01", "refdomains": 40 },
       { "date": "2026-08-01", "refdomains": 45 }
     ]
+  },
+  "keywordsPage2": {
+    "keywords": [
+      { "keyword": "a" },
+      { "keyword": "b" },
+      { "keyword": "c" },
+      { "keyword": "d" },
+      { "keyword": "e" },
+      { "keyword": "f" },
+      { "keyword": "g" }
+    ]
   }
 }

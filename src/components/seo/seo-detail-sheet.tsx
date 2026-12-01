@@ -4,7 +4,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { DataCell } from "@/components/dashboard/data-cell";
 import { computeDelta } from "@/lib/dashboard/metrics";
 import { formatInteger, formatPosition } from "@/lib/dashboard/format";
-import { TierBadge, TrendIndicator } from "./tier-trend";
+import { SourceBadge, TierBadge, TrendIndicator } from "./tier-trend";
 import { SeoMetricTile, DeltaLine, CountLine } from "./seo-metric-tile";
 import { SeoAiSuggestions } from "./seo-ai-suggestions";
 import { SeoEditorialForm } from "./seo-editorial-form";
@@ -35,6 +35,11 @@ export function SeoDetailSheet({
   const keywordsGained = cellNumber(row.keywordsGained);
   const keywordsLost = cellNumber(row.keywordsLost);
   const top3Keywords = cellNumber(row.organicKeywordsTop3);
+  const page2Keywords = cellNumber(row.keywordsPos11To20);
+  const keywordBreakdown = [
+    top3Keywords !== null ? `${formatInteger(top3Keywords)} in top 3` : null,
+    page2Keywords !== null ? `${formatInteger(page2Keywords)} at 11–20` : null,
+  ].filter(Boolean);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -42,6 +47,7 @@ export function SeoDetailSheet({
         <SheetHeader>
           <SheetTitle>{row.clientName}</SheetTitle>
           <SheetDescription>
+            {row.domain ? `${row.domain} · ` : ""}
             {newest.month} · Compared with {prev.month}
           </SheetDescription>
         </SheetHeader>
@@ -50,7 +56,15 @@ export function SeoDetailSheet({
           <section className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <TierBadge tier={row.tier} />
             {row.trend !== "unknown" && <TrendIndicator trend={row.trend} />}
+            <SourceBadge source={row.source} />
           </section>
+
+          {row.source === "ahrefs" && row.ahrefsTrafficEstimate !== null && (
+            <p className="-mt-3 text-xs text-muted-foreground">
+              No Search Console data for these months, so the tier uses Ahrefs&apos; estimate of about{" "}
+              {formatInteger(row.ahrefsTrafficEstimate)} organic visits a month.
+            </p>
+          )}
 
           <section className="grid grid-cols-2 gap-3">
             <SeoMetricTile
@@ -83,10 +97,15 @@ export function SeoDetailSheet({
               <SeoMetricTile
                 label="Organic keywords"
                 value={row.organicKeywords.kind === "ok" || row.organicKeywords.kind === "unverified" ? formatInteger(row.organicKeywords.value) : "—"}
-                subtitle={top3Keywords !== null ? `Tracked in Ahrefs · ${formatInteger(top3Keywords)} in top 3` : "Tracked in Ahrefs"}
+                subtitle={keywordBreakdown.length > 0 ? `Tracked in Ahrefs · ${keywordBreakdown.join(" · ")}` : "Tracked in Ahrefs"}
                 footer={
                   keywordsGained !== null || keywordsLost !== null ? (
-                    <CountLine value={(keywordsGained ?? 0) - (keywordsLost ?? 0)} label="net this month" />
+                    <span className="flex flex-col gap-0.5">
+                      <CountLine value={(keywordsGained ?? 0) - (keywordsLost ?? 0)} label="net this month" />
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        +{formatInteger(keywordsGained ?? 0)} gained · −{formatInteger(keywordsLost ?? 0)} lost
+                      </span>
+                    </span>
                   ) : undefined
                 }
               />
@@ -127,13 +146,15 @@ export function SeoDetailSheet({
 
           <section>
             <h3 className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              SEO Owner / Status / Notes — {currentMonth}
+              SEO Owner / Status / Hours / Notes — {currentMonth}
             </h3>
             <SeoEditorialForm
               clientId={row.clientId}
               month={currentMonth}
               seoOwner={row.seoOwner}
+              seoOwnerCarried={row.seoOwnerCarried}
               status={row.status}
+              hoursSpent={row.hoursSpent}
               notes={row.notes}
               prevMonthSummary={row.prevMonthSummary}
             />

@@ -55,10 +55,18 @@ export const ahrefsRefdomainsHistoryResponseSchema = z.object({
 // a domain with crawl data but no keyword movement or referring-domain
 // history yet is still "ok", just with those two fields at their own
 // null/zero defaults downstream.
+// Raw shape of GET /site-explorer/organic-keywords filtered to positions
+// 11-20 (select=keyword) — only the row count is used.
+export const ahrefsKeywordListResponseSchema = z.object({
+  keywords: z.array(z.unknown()).optional(),
+});
+
 export const ahrefsResponseSchema = z.object({
   metrics: ahrefsMetricsSchema.nullable(),
   keywordMovement: ahrefsKeywordMovementResponseSchema,
   refdomainsHistory: ahrefsRefdomainsHistoryResponseSchema,
+  // Optional: raw payloads stored before this call existed don't have it.
+  keywordsPage2: ahrefsKeywordListResponseSchema.optional(),
 });
 
 export type AhrefsResponse = z.infer<typeof ahrefsResponseSchema>;
@@ -96,6 +104,10 @@ export const seoDataSchema = z.object({
   // real zero-domain or zero-change result.
   referringDomains: z.number().int().nonnegative().nullable(),
   newReferringDomains: z.number().nullable(),
+  // Keywords ranking at positions 11-20 (capped at 1000). Optional/nullable
+  // because snapshots synced before this was collected don't carry it —
+  // that's "not collected yet", not zero.
+  keywordsPos11To20: z.number().int().nonnegative().nullable().optional(),
   rangeStart: z.string(),
   rangeEnd: z.string(),
 });
