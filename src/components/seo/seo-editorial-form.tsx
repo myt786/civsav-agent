@@ -11,7 +11,7 @@ const STATUS_OPTIONS = ["In Progress", "Done", "Blocked"] as const;
 
 const initialState: SeoMonthlyFormState = {};
 
-// Editorial fields (SEO Owner / Status / Notes) for the CURRENT month only
+// Editorial fields (SEO Owner / Status / Hours / Notes) for the CURRENT month only
 // — there's no carry-forward step to build here, unlike the Excel pipeline
 // this replaces: next month's Prev. Month Summary is simply this month's
 // `notes`, read directly by getSeoDashboardData.
@@ -19,14 +19,18 @@ export function SeoEditorialForm({
   clientId,
   month,
   seoOwner,
+  seoOwnerCarried,
   status,
+  hoursSpent,
   notes,
   prevMonthSummary,
 }: {
   clientId: string;
   month: string;
   seoOwner: string | null;
+  seoOwnerCarried: boolean;
   status: string | null;
+  hoursSpent: number | null;
   notes: string | null;
   prevMonthSummary: string | null;
 }) {
@@ -53,6 +57,24 @@ export function SeoEditorialForm({
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`seoOwner-${clientId}`}>Who looks after this client</Label>
         <Input id={`seoOwner-${clientId}`} name="seoOwner" defaultValue={seoOwner ?? ""} placeholder="Unassigned" />
+        {seoOwnerCarried && (
+          <p className="text-xs text-muted-foreground">Carried over from an earlier month. Saving keeps it for this month too.</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={`hoursSpent-${clientId}`}>Hours spent this month</Label>
+        <Input
+          id={`hoursSpent-${clientId}`}
+          name="hoursSpent"
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step={0.25}
+          defaultValue={hoursSpent ?? ""}
+          placeholder="0"
+          className="w-32"
+        />
       </div>
 
       <div className="flex flex-col gap-1.5">

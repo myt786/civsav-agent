@@ -70,6 +70,7 @@ export const ahrefsConnector: Connector<SeoData> = {
       keywordsLost,
       referringDomains: latestRefdomains,
       newReferringDomains,
+      keywordsPos11To20: parsed.data.keywordsPage2 ? (parsed.data.keywordsPage2.keywords ?? []).length : null,
       rangeStart: snapshotDate,
       rangeEnd: snapshotDate,
     };

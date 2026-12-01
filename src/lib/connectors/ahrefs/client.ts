@@ -15,7 +15,7 @@ const FIXTURES_DIR = path.join(process.cwd(), "fixtures", "ahrefs");
 // which is exactly why 4xx (a quota error included) must never be
 // retried here. This is a static estimate for budgeting, not a value
 // read from the response.
-const UNIT_COST_ESTIMATE = 6;
+const UNIT_COST_ESTIMATE = 8;
 
 // Small interface boundary so a different SEO data provider (SEMrush,
 // Moz, ...) could be swapped in later without touching index.ts's
@@ -105,7 +105,26 @@ export const ahrefsProvider: SeoDataProvider = {
       history_grouping: "monthly",
     });
 
-    return { metrics: metrics.metrics, keywordMovement, refdomainsHistory };
+    // Keywords ranking at positions 11-20 — the "page two" quick wins the
+    // team's Google Sheet tracks as its own column. Same filter + count-the-
+    // rows approach as get_kw_11_20_count() in the Python puller, capped at
+    // 1000 rows the same way.
+    const keywordsPage2 = await callAhrefs(baseUrl, apiToken, "site-explorer/organic-keywords", {
+      target: account.externalId,
+      mode: "subdomains",
+      country: "us",
+      date,
+      limit: "1000",
+      select: "keyword",
+      where: JSON.stringify({
+        and: [
+          { field: "best_position", is: ["gte", 11] },
+          { field: "best_position", is: ["lte", 20] },
+        ],
+      }),
+    });
+
+    return { metrics: metrics.metrics, keywordMovement, refdomainsHistory, keywordsPage2 };
   },
 };
 

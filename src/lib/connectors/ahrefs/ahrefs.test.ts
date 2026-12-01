@@ -71,6 +71,8 @@ describe("ahrefsConnector", () => {
     // against the point before it.
     expect(result.data.referringDomains).toBe(45);
     expect(result.data.newReferringDomains).toBe(5);
+    // Seven rows came back from the positions 11-20 filter.
+    expect(result.data.keywordsPos11To20).toBe(7);
     // range.end is used (a single-day snapshot) — 2026-08-21T23:59:59Z is
     // still 2026-08-21 in America/New_York.
     expect(result.data.rangeStart).toBe("2026-08-21");

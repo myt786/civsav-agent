@@ -98,6 +98,7 @@ const SELF_HEALING_DDL = [
   `ALTER TABLE "lead_alerts" ADD COLUMN IF NOT EXISTS "reminded_at" timestamp with time zone`,
   `ALTER TABLE "lead_alerts" ADD COLUMN IF NOT EXISTS "pushed" boolean DEFAULT false NOT NULL`,
   `ALTER TABLE "clients" ADD COLUMN IF NOT EXISTS "lead_alert_pushes" jsonb DEFAULT '[]'::jsonb NOT NULL`,
+  `ALTER TABLE "client_seo_monthly" ADD COLUMN IF NOT EXISTS "hours_spent" real`,
 ];
 
 async function createDb() {

@@ -13,6 +13,7 @@ const seoMonthlySchema = z.object({
   seoOwner: z.string().trim().max(200).nullable(),
   status: z.string().trim().max(50).nullable(),
   notes: z.string().trim().max(4000).nullable(),
+  hoursSpent: z.number({ message: "Hours must be a number." }).min(0, "Hours can't be negative.").max(1000).nullable(),
 });
 
 function readFormData(formData: FormData) {
@@ -21,10 +22,17 @@ function readFormData(formData: FormData) {
     const trimmed = v.trim();
     return trimmed.length > 0 ? trimmed : null;
   };
+  // Blank -> null (not filled in); anything else must parse as a number —
+  // NaN is passed through so the schema rejects it with a clear message.
+  const toNullableHours = (v: FormDataEntryValue | null) => {
+    const text = toNullableString(v);
+    return text === null ? null : Number(text);
+  };
   return seoMonthlySchema.safeParse({
     seoOwner: toNullableString(formData.get("seoOwner")),
     status: toNullableString(formData.get("status")),
     notes: toNullableString(formData.get("notes")),
+    hoursSpent: toNullableHours(formData.get("hoursSpent")),
   });
 }
 
@@ -40,7 +48,7 @@ export interface SeoMonthlyFormState {
   error?: string;
 }
 
-// Upserts the CURRENT month's SEO Owner/Status/Notes for one client. There
+// Upserts the CURRENT month's SEO Owner/Status/Hours/Notes for one client. There
 // is no separate "carry forward" step — next month's Prev. Month Summary
 // is simply this month's `notes`, read directly by getSeoDashboardData.
 export async function updateSeoMonthly(
@@ -85,6 +93,13 @@ export async function updateSeoMonthly(
       field: "seo_status",
       oldValue: existing?.status ?? null,
       newValue: parsed.data.status,
+    },
+    {
+      userEmail: session.email,
+      clientId,
+      field: "seo_hours_spent",
+      oldValue: existing?.hoursSpent != null ? String(existing.hoursSpent) : null,
+      newValue: parsed.data.hoursSpent != null ? String(parsed.data.hoursSpent) : null,
     },
     {
       userEmail: session.email,

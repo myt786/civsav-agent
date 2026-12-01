@@ -8,6 +8,7 @@ import {
   date,
   jsonb,
   integer,
+  real,
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
@@ -258,6 +259,8 @@ export const clientSeoMonthly = pgTable(
     seoOwner: text("seo_owner"),
     status: text("status"),
     notes: text("notes"),
+    // Time spent on the client this month — the Sheet's "Hours Spent" column.
+    hoursSpent: real("hours_spent"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

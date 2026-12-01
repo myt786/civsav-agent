@@ -2,6 +2,7 @@ import { ArrowDownIcon, ArrowUpIcon, MinusIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Tier, Trend } from "@/lib/seo/compute";
+import type { SeoSource } from "@/lib/seo/types";
 
 // Same 4 buckets + No Data as _tier()/TIER_LABELS in the Python original,
 // just without the emoji (color does the same job in a real UI). One hue
@@ -41,5 +42,27 @@ export function TrendIndicator({ trend }: { trend: Trend }) {
       {Icon && <Icon className="size-3.5" aria-hidden />}
       {label}
     </span>
+  );
+}
+
+// The Sheet's "Source" column. Search Console numbers are real clicks;
+// Ahrefs is an estimate, used only when Search Console has nothing.
+const SOURCE_STYLE: Record<SeoSource, { label: string; title: string; className: string }> = {
+  gsc: { label: "Search Console", title: "Real clicks from Google Search Console", className: "border-border text-muted-foreground" },
+  ahrefs: {
+    label: "Ahrefs estimate",
+    title: "No Search Console data — traffic is Ahrefs' estimate",
+    className: "border-warning/30 text-warning italic",
+  },
+  none: { label: "No source", title: "Neither Search Console nor Ahrefs has data", className: "border-border text-muted-foreground/60" },
+};
+
+export function SourceBadge({ source, short = false }: { source: SeoSource; short?: boolean }) {
+  const { label, title, className } = SOURCE_STYLE[source];
+  const shortLabel = source === "gsc" ? "GSC" : source === "ahrefs" ? "Ahrefs" : "—";
+  return (
+    <Badge variant="outline" title={title} className={cn("font-normal", className)}>
+      {short ? shortLabel : label}
+    </Badge>
   );
 }
